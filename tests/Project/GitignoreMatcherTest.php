@@ -59,6 +59,20 @@ final class GitignoreMatcherTest extends TestCase
         self::assertFalse($matcher->isIgnored($this->workspace->path('app'), $this->workspace->path('app/src/Controller.php')));
     }
 
+    public function testStopsAtTheGitFileOfALinkedWorktree(): void
+    {
+        $this->workspace->mkdir('.git/worktrees/feature');
+        $this->workspace->write('.gitignore', ".worktrees/\n");
+        $this->workspace->write('.worktrees/feature/.git', "gitdir: ../../.git/worktrees/feature\n");
+        $this->workspace->write('.worktrees/feature/.gitignore', "/app/tmp/\n");
+        $this->workspace->mkdir('.worktrees/feature/app/tmp');
+        $root = $this->workspace->path('.worktrees/feature/app');
+        $matcher = new GitignoreMatcher();
+
+        self::assertFalse($matcher->isIgnored($root, $root.'/templates/base.html.twig'));
+        self::assertTrue($matcher->isIgnored($root, $root.'/tmp/cache.php'));
+    }
+
     public function testRefreshesResultsWhenAGitignoreFileChanges(): void
     {
         $this->workspace->mkdir('tmp');
